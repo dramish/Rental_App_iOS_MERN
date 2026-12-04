@@ -1,9 +1,34 @@
+<p align="center"><img src="docs/banner.svg" alt="Lend" width="100%"></p>
+
 # Lend
 
 A rental marketplace with doorstep delivery and pickup. Shops list rentable inventory, customers book a date range, drivers deliver and collect, and everyone follows the order live.
 
 **Backend:** Node, Express, TypeScript, MongoDB (replica set, transactions), Redis, BullMQ, WebSocket (`ws`), Zod, Stripe (test mode).
 **iOS:** SwiftUI, iOS 17+, `@Observable`, modular Swift packages, SwiftData, CoreLocation, ActivityKit (Live Activities), APNs.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  C[Customer app<br/>SwiftUI] -->|REST /v1| API
+  D[Driver app<br/>SwiftUI] -->|REST + location batches| API
+  C <-->|WebSocket /ws| API
+  D <-->|WebSocket /ws| API
+  subgraph Backend
+    API[Express API + WS hub] --> M[(MongoDB<br/>replica set)]
+    API <-->|pub/sub fan-out| R[(Redis)]
+    API --> Q[BullMQ]
+    Q --> W[Workers<br/>hold expiry, dispatch,<br/>overdue, payment actions]
+    W --> M
+  end
+  API -->|PaymentIntent| S[Stripe]
+  S -->|webhook| API
+  W -->|APNs| P[Push + Live Activity]
+  P --> C
+```
+
+More detail in `docs/architecture.md`.
 
 ## What it does
 - **Browse and book.** Search, cursor pagination, a date-range availability check, and an all-or-nothing reservation across items.
