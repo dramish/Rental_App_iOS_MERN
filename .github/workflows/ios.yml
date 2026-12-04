@@ -22,10 +22,10 @@ jobs:
       - run: brew install xcodegen
       - name: Generate the Xcode project
         run: cd ios && xcodegen
-      - name: Build both apps for the simulator
+      - name: Build the apps for the simulator
         run: |
           cd ios
-          for scheme in LendCustomer LendDriver; do
+          for scheme in LendCustomer LendDriver LendShop; do
             xcodebuild build -project Lend.xcodeproj -scheme "$scheme" \
               -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
           done

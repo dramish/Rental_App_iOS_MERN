@@ -10,6 +10,7 @@ import { ApnsClient } from './modules/notifications/apns';
 import { ApnsNotifier, LogNotifier } from './modules/notifications/notifier';
 import { FakePaymentProvider } from './modules/payments/fakeProvider';
 import { StripePaymentProvider } from './modules/payments/stripeProvider';
+import { createListingDrafter, type ListingDrafter } from './modules/listings/listing.drafter';
 import { canViewOrderRoom } from './modules/orders/order.service';
 import { RedisBus } from './realtime/bus';
 import { RealtimeHub } from './realtime/hub';
@@ -37,6 +38,16 @@ function buildPayments(): PaymentProvider {
   return new FakePaymentProvider();
 }
 
+function buildListingDrafter(): ListingDrafter {
+  if (env.LISTING_AI_PROVIDER === 'fake') logger.warn('LISTING_AI_PROVIDER=fake: Quick List uses a regex stub, not a model');
+  return createListingDrafter({
+    provider: env.LISTING_AI_PROVIDER,
+    anthropicApiKey: env.ANTHROPIC_API_KEY,
+    geminiApiKey: env.GEMINI_API_KEY,
+    model: env.LISTING_AI_MODEL,
+  });
+}
+
 function buildNotifier(): { notifier: Notifier; close: () => void } {
   if (env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_BUNDLE_ID) {
     const apns = new ApnsClient({ keyP8: env.APNS_KEY_P8, keyId: env.APNS_KEY_ID, teamId: env.APNS_TEAM_ID, bundleId: env.APNS_BUNDLE_ID, production: env.APNS_PRODUCTION });
@@ -53,7 +64,7 @@ async function main() {
   const hub = new RealtimeHub(new RedisBus(redis.duplicate(), redis.duplicate()), canViewOrderRoom);
   const jobs = new BullJobs(redis);
   const { notifier, close: closeApns } = buildNotifier();
-  setServices({ realtime: hub, jobs, payments: buildPayments(), notifier, locationCache: new RedisLocationCache(redis) });
+  setServices({ realtime: hub, jobs, payments: buildPayments(), notifier, locationCache: new RedisLocationCache(redis), listingDrafter: buildListingDrafter() });
 
   const app = createApp({ extraReadiness: async () => (await redis.ping()) === 'PONG' });
   const server = http.createServer(app);

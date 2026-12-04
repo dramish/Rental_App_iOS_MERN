@@ -21,6 +21,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     });
     return;
   }
+  // body-parser throws this when a JSON body exceeds its limit (100kb globally, 8mb on the AI draft route).
+  if ((err as { type?: string }).type === 'entity.too.large') {
+    res.status(413).json({ error: { code: 'payload_too_large', message: 'Request body is too large', requestId: req.requestId } });
+    return;
+  }
   logger.error({ err, requestId: req.requestId }, 'unhandled error');
   res.status(500).json({
     error: { code: 'internal_error', message: 'Something went wrong', requestId: req.requestId },

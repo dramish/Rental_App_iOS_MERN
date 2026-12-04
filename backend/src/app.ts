@@ -15,6 +15,9 @@ import { driverRouter, taskRouter } from './modules/drivers/driver.routes';
 import { trackingRouter } from './modules/tracking/tracking.routes';
 import { deviceRouter } from './modules/notifications/notification.routes';
 import { devPaymentsRouter, webhookHandler } from './modules/payments/payments.routes';
+import { listingRouter } from './modules/listings/listing.routes';
+import { DRAFT_BODY_LIMIT } from './modules/listings/listing.schemas';
+import { requireAuth, requireRole } from './middleware/auth';
 
 export interface AppDeps {
   /** Extra readiness checks (e.g. redis ping). Mongo is always checked. */
@@ -30,6 +33,10 @@ export function createApp(deps: AppDeps = {}) {
   app.use(cors());
   // Webhooks need the raw bytes for signature verification, so they are mounted before express.json().
   app.post('/v1/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }), webhookHandler);
+  // The AI draft route carries photos (base64), so it gets a bigger JSON limit. Auth runs BEFORE the
+  // big parser, so an anonymous client cannot make us buffer 8 MB. express.json() skips a body that is
+  // already parsed, so the global 100kb parser below does not apply to this path.
+  app.use('/v1/listings/draft', requireAuth, requireRole('shop'), express.json({ limit: DRAFT_BODY_LIMIT }));
   app.use(express.json({ limit: '100kb' }));
   app.use(metricsMiddleware);
 
@@ -44,6 +51,7 @@ export function createApp(deps: AppDeps = {}) {
   const v1 = express.Router();
   v1.use('/auth', authRouter);
   v1.use('/skus', skuRouter);
+  v1.use('/listings', listingRouter);
   v1.use('/shops', shopRouter);
   v1.use('/orders', orderRouter);
   v1.use('/drivers', driverRouter);

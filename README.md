@@ -10,6 +10,7 @@ A rental marketplace with doorstep delivery and pickup. Shops list rentable inve
 - **Two-leg order lifecycle.** Delivery, rental, return pickup, inspection, settlement, with overdue handling. The full state machine is data, with every transition audited.
 - **Money.** One card authorization for rent + deposit. At settlement we capture rent + late fee + damage (capped at the authorization); the rest of the hold is released.
 - **Drivers.** Nearest-driver offers with a 30s expiry and re-offer, atomic accept, live location streaming that is battery-aware and replays after being offline.
+- **AI Quick List (shops).** Photo + voice note to a pre-filled listing form. The model drafts, the server sanitizes (it never trusts a price the speaker did not say), and the shop confirms before anything goes live. See ADR 0007.
 - **Live.** Order status and driver position over WebSocket, an ETA, a Live Activity on the lock screen and Dynamic Island, push notifications with deep links.
 
 ## Hard problems solved (each has a test; see Status for what has been run)
@@ -39,13 +40,32 @@ With `PAYMENT_PROVIDER=fake` (the default) no Stripe account is needed: after pl
 brew install xcodegen
 cd ios && xcodegen && open Lend.xcodeproj
 ```
-Run `LendCustomer` and `LendDriver` in two simulators against `http://localhost:3000`. For push, Sign in with Apple and Live Activities on a device, set your team in `ios/project.yml` and fill the Apple values in `backend/.env`.
+Run `LendCustomer` and `LendDriver` (and `LendShop` for Quick List) in simulators against `http://localhost:3000`. For push, Sign in with Apple and Live Activities on a device, set your team in `ios/project.yml` and fill the Apple values in `backend/.env`.
+
+## AI Quick List
+
+Shop app: **New listing > Quick List with AI**. Add up to 5 photos and/or speak or type a note ("3 Canon R50 kits, ₹800 a day, ₹5,000 deposit"). `POST /v1/listings/draft` returns a draft with per-field confidence; the form pre-fills with AI badges, highlights what is missing or low confidence, and will not enable Publish until the AI-filled price and deposit are confirmed. Publish is the normal `POST /v1/skus` with an `Idempotency-Key`.
+
+```
+# backend/.env  (default is a regex stub, so everything runs with no key)
+LISTING_AI_PROVIDER=gemini      # fake | gemini | anthropic
+GEMINI_API_KEY=...              # or ANTHROPIC_API_KEY with provider=anthropic
+LISTING_AI_MODEL=               # optional, defaults to gemini-2.5-flash / claude-haiku-5-5
+
+cd backend && npm run eval:listing -- --tag=all   # golden-set accuracy, false-fill rate, latency
+```
+
+Keys live in `backend/.env` (gitignored). Never commit them.
+
+```
+```
 
 ## Status and honest gaps
 - Mongo-backed tests, the Stripe provider, APNs delivery and the Xcode app targets must be verified in your environment (CI runs the backend and package tests).
-- Not built: image upload (proof-of-delivery currently sends a placeholder URL in debug builds only), Stripe PaymentSheet in the app (the server side is done), a shop dashboard UI, ratings, multi-city.
+- Not built: image upload (proof-of-delivery currently sends a placeholder URL in debug builds only; Quick List photos are used for the draft and not stored), Stripe PaymentSheet in the app (the server side is done), a full shop dashboard (the `LendShop` app is the create-listing flow only), ratings, multi-city.
+- Quick List: the iOS code, the DB-backed backend tests and the live Gemini/Anthropic calls have not been run in the environment that wrote them (no Xcode, MongoDB or provider access there). The pure backend tests, typecheck, build and the eval harness (stub provider) pass. Run `npm run eval:listing -- --tag=all` with a real key to get real quality numbers. Photo evals need labelled images (TBI).
 - See `docs/architecture.md` for known limits (per-instance rate limiting, UTC-day granularity, authorization expiry on long rentals, no transactional outbox).
 
 ## Docs
 - `docs/architecture.md`: system diagram, lifecycle, money model, limits
-- `docs/adr/`: decision records
+- `docs/adr/`: decision records (0007: AI Quick List)

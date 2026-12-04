@@ -40,7 +40,7 @@ public struct ErrorBanner: View {
     }
 }
 
-public enum FieldKind { case email, name, password, newPassword, street, city, postalCode }
+public enum FieldKind { case email, name, password, newPassword, street, city, postalCode, money, quantity }
 
 public extension View {
     /// Keyboard/autofill traits for common fields. iOS only; a no-op elsewhere so the packages also build on macOS CI.
@@ -54,6 +54,8 @@ public extension View {
         case .street: self.textContentType(.streetAddressLine1)
         case .city: self.textContentType(.addressCity)
         case .postalCode: self.textContentType(.postalCode).keyboardType(.numbersAndPunctuation)
+        case .money: self.keyboardType(.decimalPad)
+        case .quantity: self.keyboardType(.numberPad)
         }
         #else
         self
@@ -66,5 +68,42 @@ public extension View {
         #else
         self
         #endif
+    }
+}
+
+/// Marks a form field that the AI filled. `needsCheck` (low confidence, or money) is louder than a clean fill.
+public struct AIBadge: View {
+    private let needsCheck: Bool
+    public init(needsCheck: Bool = false) { self.needsCheck = needsCheck }
+    public var body: some View {
+        Label(needsCheck ? "AI · check" : "AI", systemImage: "sparkles")
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, Spacing.s)
+            .padding(.vertical, Spacing.xs)
+            .background((needsCheck ? Color.orange : Color.purple).opacity(0.15), in: Capsule())
+            .foregroundStyle(needsCheck ? Color.orange : Color.purple)
+            .accessibilityLabel(needsCheck ? "Filled by AI, please check" : "Filled by AI")
+    }
+}
+
+/// Non-error notice (for example "AI draft unavailable, fill the form in manually"). Dismissible.
+public struct NoticeBanner: View {
+    private let message: String
+    private let onDismiss: (() -> Void)?
+    public init(_ message: String, onDismiss: (() -> Void)? = nil) { self.message = message; self.onDismiss = onDismiss }
+    public var body: some View {
+        HStack(alignment: .top, spacing: Spacing.s) {
+            Label(message, systemImage: "info.circle.fill").font(.footnote)
+            Spacer(minLength: 0)
+            if let onDismiss {
+                Button(action: onDismiss) { Image(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss")
+            }
+        }
+        .padding(Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .foregroundStyle(Color.blue)
     }
 }

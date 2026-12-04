@@ -63,6 +63,16 @@ public struct LendAPI: Sendable {
         _ = try await client.sendRaw(Endpoint(path: "v1/dev/payments/\(orderId)/authorize", method: .post))
     }
 
+    // MARK: Listings (shop)
+    /// Draft only: the server never creates a listing from this. Short timeout on purpose, so the manual form is never blocked for long.
+    public func draftListing(_ req: ListingDraftRequest, timeout: TimeInterval = 20) async throws -> ListingDraftResponse {
+        try await client.send(Endpoint(path: "v1/listings/draft", method: .post, body: body(req), timeout: timeout))
+    }
+    /// Publish. Generate the key ONCE per publish intent and reuse it on retries (a double tap must not publish twice).
+    public func createSku(_ req: CreateSkuRequest, idempotencyKey: String) async throws -> Sku {
+        try await client.send(Endpoint(path: "v1/skus", method: .post, body: body(req), idempotencyKey: idempotencyKey))
+    }
+
     // MARK: Push
     public func registerDevice(token: String, bundleId: String) async throws {
         _ = try await client.sendRaw(Endpoint(path: "v1/devices", method: .post, body: body(["token": token, "bundleId": bundleId])))

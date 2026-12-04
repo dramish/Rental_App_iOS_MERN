@@ -49,7 +49,7 @@ public struct AuthView: View {
                     }
                 }
             }
-            .navigationTitle(role == .driver ? "Lend Driver" : "Lend")
+            .navigationTitle(role == .driver ? "Lend Driver" : role == .shop ? "Lend Shop" : "Lend")
             .inlineTitle()
             .disabled(busy)
         }

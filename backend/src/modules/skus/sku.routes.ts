@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { Types, type QueryFilter } from 'mongoose';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
+import { idempotency } from '../../middleware/idempotency';
+import { recordDraftOutcome } from '../listings/listing.outcome';
 import { AppError } from '../../utils/errors';
 import { decodeCursor, encodeCursor } from '../../utils/pagination';
 import { Sku, type SkuDoc } from './sku.model';
@@ -20,6 +22,8 @@ const createSchema = z.object({
   dailyPriceMinor: z.number().int().min(0),
   depositMinor: z.number().int().min(0),
   currency: z.string().length(3).default('INR'),
+  /** Set when the form was pre-filled by Quick List, so we can measure edits. Not stored on the Sku. */
+  aiDraftId: z.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
 
 const listQuerySchema = z.object({
@@ -29,9 +33,21 @@ const listQuerySchema = z.object({
   cursor: z.string().max(100).optional(),
 });
 
-skuRouter.post('/', requireAuth, requireRole('shop'), validateBody(createSchema), async (req, res, next) => {
+// Idempotency-Key is required: a double tap or a retry on a bad connection must not publish twice.
+skuRouter.post('/', requireAuth, requireRole('shop'), validateBody(createSchema), idempotency, async (req, res, next) => {
   try {
-    const sku = await Sku.create({ ...req.body, shopId: req.auth!.userId });
+    const { aiDraftId, ...fields } = req.body as z.infer<typeof createSchema>;
+    const sku = await Sku.create({ ...fields, shopId: req.auth!.userId });
+    if (aiDraftId) {
+      await recordDraftOutcome(aiDraftId, req.auth!.userId, sku._id, {
+        title: sku.title,
+        description: sku.description,
+        category: sku.category,
+        dailyPriceMinor: sku.dailyPriceMinor,
+        depositMinor: sku.depositMinor,
+        totalQty: sku.totalQty,
+      });
+    }
     res.status(201).json(sku);
   } catch (e) {
     next(e);

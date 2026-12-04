@@ -1,4 +1,5 @@
 import { FakePaymentProvider } from '../modules/payments/fakeProvider';
+import { FakeListingDrafter } from '../modules/listings/listing.drafter';
 import type { CachedLocation, Jobs, LiveActivityState, LocationCache, Notifier, PushMessage, RealtimePublisher } from './types';
 
 /** In-memory implementations: used by tests and as the default before server.ts wires real ones. */
@@ -52,4 +53,5 @@ export const makeTestServices = () => ({
   payments: new FakePaymentProvider(),
   notifier: new RecordingNotifier(),
   locationCache: new InMemoryLocationCache(),
+  listingDrafter: new FakeListingDrafter(),
 });

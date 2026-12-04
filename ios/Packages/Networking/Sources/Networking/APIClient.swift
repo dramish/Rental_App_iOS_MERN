@@ -86,6 +86,7 @@ public actor APIClient {
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
         request.httpBody = endpoint.body
+        if let timeout = endpoint.timeout { request.timeoutInterval = timeout }
         if endpoint.body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let key = endpoint.idempotencyKey { request.setValue(key, forHTTPHeaderField: "Idempotency-Key") }
         if let token = accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

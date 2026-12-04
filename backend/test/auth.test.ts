@@ -79,6 +79,7 @@ describe('catalog pagination', () => {
       await request(app)
         .post('/v1/skus')
         .set(auth)
+        .set('Idempotency-Key', `seed-sku-${i}`)
         .send({ title: `Drill ${i}`, category: 'tools', totalQty: 2, dailyPriceMinor: 10000, depositMinor: 50000 })
         .expect(201);
     }
