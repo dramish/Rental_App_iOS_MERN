@@ -1,0 +1,6 @@
+{
+  // Jest-only: lets ts-jest also compile the ESM-only `jose` package to CommonJS (see jest.config.js).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "allowJs": true, "checkJs": false, "noEmit": false },
+  "include": ["src", "test", "evals"]
+}
