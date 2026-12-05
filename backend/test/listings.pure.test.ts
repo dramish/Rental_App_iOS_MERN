@@ -215,6 +215,7 @@ describe('GeminiListingDrafter', () => {
   it('createListingDrafter picks the provider and refuses a missing key', () => {
     expect(createListingDrafter({ provider: 'fake' }).name).toBe('fake');
     expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k' }).name).toBe('gemini:gemini-2.5-flash');
+    expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k', model: '' }).name).toBe('gemini:gemini-2.5-flash'); // compose passes '' when unset
     expect(() => createListingDrafter({ provider: 'gemini' })).toThrow(/GEMINI_API_KEY/);
     expect(() => createListingDrafter({ provider: 'anthropic' })).toThrow(/ANTHROPIC_API_KEY/);
   });

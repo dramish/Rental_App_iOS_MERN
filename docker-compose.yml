@@ -32,6 +32,10 @@ services:
       MONGO_URL: mongodb://mongo:27017/lend?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-secret-change-me-please}
+      LISTING_AI_PROVIDER: ${LISTING_AI_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LISTING_AI_MODEL: ${LISTING_AI_MODEL:-}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-fake}
     depends_on:
       mongo: { condition: service_healthy }

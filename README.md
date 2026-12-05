@@ -72,7 +72,9 @@ Run `LendCustomer` and `LendDriver` (and `LendShop` for Quick List) in simulator
 Shop app: **New listing > Quick List with AI**. Add up to 5 photos and/or speak or type a note ("3 Canon R50 kits, ₹800 a day, ₹5,000 deposit"). `POST /v1/listings/draft` returns a draft with per-field confidence; the form pre-fills with AI badges, highlights what is missing or low confidence, and will not enable Publish until the AI-filled price and deposit are confirmed. Publish is the normal `POST /v1/skus` with an `Idempotency-Key`.
 
 ```
-# backend/.env  (default is a regex stub, so everything runs with no key)
+# The default is a regex stub, so everything runs with no key. To use a real model:
+#   - `npm run dev` / `npm run eval:listing` (in backend/) read backend/.env (Node 22.9+)
+#   - `docker compose up` reads the shell or a .env file next to docker-compose.yml (repo root)
 LISTING_AI_PROVIDER=gemini      # fake | gemini | anthropic
 GEMINI_API_KEY=...              # or ANTHROPIC_API_KEY with provider=anthropic
 LISTING_AI_MODEL=               # optional, defaults to gemini-2.5-flash / claude-haiku-5-5
@@ -80,10 +82,7 @@ LISTING_AI_MODEL=               # optional, defaults to gemini-2.5-flash / claud
 cd backend && npm run eval:listing -- --tag=all   # golden-set accuracy, false-fill rate, latency
 ```
 
-Keys live in `backend/.env` (gitignored). Never commit them.
-
-```
-```
+Keep keys in those gitignored `.env` files. Never commit them. The eval prints `provider=...` on its last block: if it says `fake`, your key was not picked up.
 
 ## Status and honest gaps
 - Mongo-backed tests, the Stripe provider, APNs delivery and the Xcode app targets must be verified in your environment (CI runs the backend and package tests).
