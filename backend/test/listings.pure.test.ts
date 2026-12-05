@@ -1,4 +1,4 @@
-import { AnthropicListingDrafter, FakeListingDrafter, GeminiListingDrafter, createListingDrafter, toolInputSchema, type ListingDrafter } from '../src/modules/listings/listing.drafter';
+import { AnthropicListingDrafter, FakeListingDrafter, GeminiListingDrafter, OpenAICompatListingDrafter, createListingDrafter, extractJson, toolInputSchema, type ListingDrafter } from '../src/modules/listings/listing.drafter';
 import { BASE_CATEGORIES, extractNumbers, normalizeCategory, runDraft, sanitizeDraft } from '../src/modules/listings/listing.service';
 import { diffDraft } from '../src/modules/listings/listing.outcome';
 import { draftRequestSchema, type RawDraft } from '../src/modules/listings/listing.schemas';
@@ -222,5 +222,64 @@ describe('GeminiListingDrafter', () => {
     expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k', model: '' }).name).toBe('gemini:gemini-3.5-flash-lite'); // compose passes '' when unset
     expect(() => createListingDrafter({ provider: 'gemini' })).toThrow(/GEMINI_API_KEY/);
     expect(() => createListingDrafter({ provider: 'anthropic' })).toThrow(/ANTHROPIC_API_KEY/);
+  });
+});
+
+describe('extractJson', () => {
+  it('handles fences, <think> blocks and surrounding prose, and returns undefined when there is no object', () => {
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extractJson('<think>hmm {not json}</think>\n{"a":2}')).toEqual({ a: 2 });
+    expect(extractJson('Here you go: {"a":3} done')).toEqual({ a: 3 });
+    expect(extractJson('no json here')).toBeUndefined();
+    expect(extractJson('{broken')).toBeUndefined();
+  });
+});
+
+describe('OpenAICompatListingDrafter (Groq and friends)', () => {
+  const mock = (reply: unknown, ok = true, status = 200) => {
+    const calls: { url: string; init: any }[] = [];
+    const fetchImpl = (async (url: string, init: unknown) => {
+      calls.push({ url, init });
+      return { ok, status, json: async () => reply, text: async () => JSON.stringify(reply) } as Response;
+    }) as unknown as typeof fetch;
+    return { calls, fetchImpl };
+  };
+  const ok = (obj: unknown) => ({ choices: [{ message: { content: JSON.stringify(obj) } }] });
+
+  it('text only: plain string content, the text model, bearer auth, JSON mode', async () => {
+    const { calls, fetchImpl } = mock(ok(raw()));
+    const d = new OpenAICompatListingDrafter({ name: 'groq', baseUrl: 'https://api.groq.com/openai/v1/', apiKey: 'secret', model: 'text-m', visionModel: 'vision-m', fetchImpl });
+    expect(await d.draft({ images: [], transcript: note, categories: ['tools'] })).toEqual(raw());
+    expect(calls[0]?.url).toBe('https://api.groq.com/openai/v1/chat/completions');
+    expect(calls[0]?.init.headers.authorization).toBe('Bearer secret');
+    const sent = JSON.parse(calls[0]?.init.body);
+    expect(sent.model).toBe('text-m');
+    expect(typeof sent.messages[1].content).toBe('string');
+    expect(sent.response_format).toEqual({ type: 'json_object' });
+    expect(sent.messages[0].role).toBe('system');
+  });
+
+  it('with photos: switches to the vision model and sends data-URL image parts', async () => {
+    const { calls, fetchImpl } = mock(ok(raw()));
+    const d = new OpenAICompatListingDrafter({ name: 'groq', baseUrl: 'https://x/v1', apiKey: 'k', model: 'text-m', visionModel: 'vision-m', fetchImpl });
+    await d.draft({ images: [{ mediaType: 'image/jpeg', data: 'QUJD' }], transcript: note, categories: [] });
+    const sent = JSON.parse(calls[0]?.init.body);
+    expect(sent.model).toBe('vision-m');
+    expect(sent.messages[1].content[0]).toEqual({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,QUJD' } });
+  });
+
+  it('surfaces the provider message on errors, and unreadable content becomes a schema failure', async () => {
+    const bad = new OpenAICompatListingDrafter({ name: 'groq', baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', fetchImpl: mock({ error: { message: 'model_not_found' } }, false, 404).fetchImpl });
+    await expect(bad.draft({ images: [], transcript: 'x', categories: [] })).rejects.toThrow(/404: model_not_found/);
+    const junk = new OpenAICompatListingDrafter({ name: 'groq', baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', fetchImpl: mock({ choices: [{ message: { content: 'sorry, no' } }] }).fetchImpl });
+    expect(await junk.draft({ images: [], transcript: 'x', categories: [] })).toBeUndefined();
+  });
+
+  it('factory: groq preset and generic provider, both refuse missing settings', () => {
+    expect(createListingDrafter({ provider: 'groq', groqApiKey: 'k' }).name).toBe('groq:llama-3.3-70b-versatile+qwen/qwen3.8-27b');
+    expect(createListingDrafter({ provider: 'groq', groqApiKey: 'k', model: 'm', visionModel: 'v' }).name).toBe('groq:m+v');
+    expect(() => createListingDrafter({ provider: 'groq' })).toThrow(/GROQ_API_KEY/);
+    expect(createListingDrafter({ provider: 'openai-compatible', baseUrl: 'http://localhost:11434/v1', apiKey: 'ollama', model: 'llama3.2-vision' }).name).toBe('openai-compatible:llama3.2-vision');
+    expect(() => createListingDrafter({ provider: 'openai-compatible', model: 'm' })).toThrow(/LISTING_AI_BASE_URL/);
   });
 });

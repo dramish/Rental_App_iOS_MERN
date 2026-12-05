@@ -35,10 +35,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function drafter(): ListingDrafter {
   return createListingDrafter({
-    provider: provider as 'fake' | 'anthropic' | 'gemini',
+    provider: provider as 'fake' | 'anthropic' | 'gemini' | 'groq' | 'openai-compatible',
     anthropicApiKey: process.env['ANTHROPIC_API_KEY'],
     geminiApiKey: process.env['GEMINI_API_KEY'],
+    groqApiKey: process.env['GROQ_API_KEY'],
+    baseUrl: process.env['LISTING_AI_BASE_URL'],
+    apiKey: process.env['LISTING_AI_API_KEY'],
     model: process.env['LISTING_AI_MODEL'],
+    visionModel: process.env['LISTING_AI_VISION_MODEL'],
   });
 }
 

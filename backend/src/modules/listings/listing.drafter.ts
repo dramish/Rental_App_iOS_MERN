@@ -98,6 +98,19 @@ export class AnthropicListingDrafter implements ListingDrafter {
   }
 }
 
+/** Models sometimes wrap JSON in ``` fences or add <think> blocks. Take the outermost {...}; undefined if there is none. */
+export function extractJson(text: string): unknown {
+  const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end <= start) return undefined;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return undefined; // fails rawDraftSchema validation -> 502 draft_invalid_output
+  }
+}
+
 const GEMINI_JSON_SHAPE = `Respond with ONLY a JSON object, no markdown, in exactly this shape (null when not stated):
 {"title": string|null, "description": string|null, "category": string|null, "dailyRate": number|null, "securityDeposit": number|null, "quantity": integer|null,
  "confidence": {"title": 0-1, "description": 0-1, "category": 0-1, "dailyRate": 0-1, "securityDeposit": 0-1, "quantity": 0-1}}`;
@@ -150,19 +163,83 @@ export class GeminiListingDrafter implements ListingDrafter {
     }
     const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    try {
-      return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '').trim());
-    } catch {
-      return undefined; // fails rawDraftSchema validation -> 502 draft_invalid_output
+    return extractJson(text);
+  }
+}
+
+interface OpenAICompatOpts {
+  name: string; // shown in logs and stored on each draft, e.g. "groq"
+  baseUrl: string; // e.g. https://api.groq.com/openai/v1
+  apiKey: string;
+  model: string;
+  /** Used instead of `model` when the request has photos (text-only models cannot read images). */
+  visionModel?: string;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Any OpenAI-compatible Chat Completions endpoint: Groq, Mistral, Cerebras, OpenRouter, NVIDIA NIM, Ollama, OpenAI.
+ * JSON mode plus the same Zod validation and sanitizer as every other provider.
+ */
+export class OpenAICompatListingDrafter implements ListingDrafter {
+  readonly name: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(private readonly opts: OpenAICompatOpts) {
+    this.name = `${opts.name}:${opts.visionModel && opts.visionModel !== opts.model ? `${opts.model}+${opts.visionModel}` : opts.model}`;
+    this.fetchImpl = opts.fetchImpl ?? fetch;
+  }
+
+  async draft(input: DrafterInput): Promise<unknown> {
+    const hasImages = input.images.length > 0;
+    const model = hasImages ? (this.opts.visionModel ?? this.opts.model) : this.opts.model;
+    const text = buildUserText(input, GEMINI_JSON_SHAPE);
+    // Text-only models reject the array form of `content`, so only use it when there are photos.
+    const content = hasImages
+      ? [
+          ...input.images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mediaType};base64,${img.data}` } })),
+          { type: 'text', text },
+        ]
+      : text;
+    const res = await this.fetchImpl(`${this.opts.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.opts.apiKey}` },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0,
+        max_tokens: 4000,
+      }),
+      ...(input.signal ? { signal: input.signal } : {}),
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        detail = ((JSON.parse(await res.text()) as { error?: { message?: string } }).error?.message ?? '').slice(0, 200);
+      } catch {
+        /* no readable body */
+      }
+      throw new AppError(502, 'draft_unavailable', `AI provider returned ${res.status}${detail ? `: ${detail}` : ''}`);
     }
+    const json = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
+    return extractJson(json.choices?.[0]?.message?.content ?? '');
   }
 }
 
 export interface DrafterConfig {
-  provider: 'fake' | 'anthropic' | 'gemini';
+  provider: 'fake' | 'anthropic' | 'gemini' | 'groq' | 'openai-compatible';
   anthropicApiKey?: string | undefined;
   geminiApiKey?: string | undefined;
+  groqApiKey?: string | undefined;
+  /** openai-compatible only */
+  baseUrl?: string | undefined;
+  apiKey?: string | undefined;
   model?: string | undefined;
+  visionModel?: string | undefined;
 }
 
 /** One place that picks the provider, shared by the server and the eval runner. */
@@ -174,6 +251,26 @@ export function createListingDrafter(cfg: DrafterConfig): ListingDrafter {
   if (cfg.provider === 'gemini') {
     if (!cfg.geminiApiKey) throw new Error('GEMINI_API_KEY is required when LISTING_AI_PROVIDER=gemini');
     return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-3.5-flash-lite' });
+  }
+  if (cfg.provider === 'groq') {
+    if (!cfg.groqApiKey) throw new Error('GROQ_API_KEY is required when LISTING_AI_PROVIDER=groq');
+    return new OpenAICompatListingDrafter({
+      name: 'groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      apiKey: cfg.groqApiKey,
+      model: cfg.model || 'llama-3.3-70b-versatile', // Llama for typed/spoken notes
+      visionModel: cfg.visionModel || 'qwen/qwen3.8-27b', // used only when photos are attached
+    });
+  }
+  if (cfg.provider === 'openai-compatible') {
+    if (!cfg.baseUrl || !cfg.apiKey || !cfg.model) throw new Error('LISTING_AI_BASE_URL, LISTING_AI_API_KEY and LISTING_AI_MODEL are required when LISTING_AI_PROVIDER=openai-compatible');
+    return new OpenAICompatListingDrafter({
+      name: 'openai-compatible',
+      baseUrl: cfg.baseUrl,
+      apiKey: cfg.apiKey,
+      model: cfg.model,
+      ...(cfg.visionModel ? { visionModel: cfg.visionModel } : {}),
+    });
   }
   return new FakeListingDrafter();
 }

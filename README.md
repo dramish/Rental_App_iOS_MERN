@@ -75,8 +75,8 @@ Shop app: **New listing > Quick List with AI**. Add up to 5 photos and/or speak 
 # The default is a regex stub, so everything runs with no key. To use a real model:
 #   - `npm run dev` / `npm run eval:listing` (in backend/) read backend/.env (Node 22.9+)
 #   - `docker compose up` reads the shell or a .env file next to docker-compose.yml (repo root)
-LISTING_AI_PROVIDER=gemini      # fake | gemini | anthropic
-GEMINI_API_KEY=...              # or ANTHROPIC_API_KEY with provider=anthropic
+LISTING_AI_PROVIDER=gemini      # fake | gemini | groq | anthropic | openai-compatible
+GEMINI_API_KEY=...              # or GROQ_API_KEY (provider=groq, free), ANTHROPIC_API_KEY (provider=anthropic)
 LISTING_AI_MODEL=               # optional, defaults to gemini-3.5-flash-lite / claude-haiku-5-5
 
 cd backend && npm run eval:listing -- --tag=all   # golden-set accuracy, false-fill rate, latency
