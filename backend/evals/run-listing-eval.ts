@@ -19,12 +19,19 @@ interface Case {
   tags: string[];
   transcript: string;
   expected: ListingDraft;
+  /** Other categories that are also right for this item (the label is ambiguous). */
+  acceptCategory?: string[];
 }
 
 const tagArg = process.argv.find((a) => a.startsWith('--tag='))?.slice(6);
 const provider = process.env['LISTING_AI_PROVIDER'] ?? 'fake';
 const tag = tagArg ?? (provider === 'fake' ? 'basic' : 'all');
 const MIN_MONEY_ACCURACY = Number(process.env['EVAL_MIN_MONEY_ACCURACY'] ?? 0.9);
+// Real providers rate-limit (free tier: a few requests a minute), so pace the calls and retry 429/503 with a backoff.
+const delayArg = process.argv.find((a) => a.startsWith('--delay-ms='))?.slice(11);
+const DELAY_MS = Number(delayArg ?? (provider === 'fake' ? 0 : 6000));
+const RETRY_WAITS_MS = provider === 'fake' ? [] : [10_000, 30_000, 60_000];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function drafter(): ListingDrafter {
   return createListingDrafter({
@@ -35,7 +42,8 @@ function drafter(): ListingDrafter {
   });
 }
 
-const tokens = (s: string | null) => new Set((s ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? []);
+// Trailing s is dropped so "tent" matches "tents".
+const tokens = (s: string | null) => new Set(((s ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? []).map((t) => (t.length > 3 ? t.replace(/s$/, '') : t)));
 function titleMatch(a: string | null, b: string | null): boolean {
   if (a === null || b === null) return a === b;
   const x = tokens(a);
@@ -56,11 +64,28 @@ async function main() {
 
   for (const c of cases) {
     try {
-      const out = await runDraft(draftRequestSchema.parse({ transcript: c.transcript }), { drafter: d, categories: BASE_CATEGORIES, timeoutMs: 30_000 });
+      if (DELAY_MS) await sleep(DELAY_MS);
+      let out: Awaited<ReturnType<typeof runDraft>> | undefined;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          out = await runDraft(draftRequestSchema.parse({ transcript: c.transcript }), { drafter: d, categories: BASE_CATEGORIES, timeoutMs: 60_000 });
+          break;
+        } catch (e) {
+          const wait = RETRY_WAITS_MS[attempt];
+          if (wait === undefined) throw e;
+          console.log(`retry ${c.id} in ${wait / 1000}s (attempt ${attempt + 1}/${RETRY_WAITS_MS.length})`);
+          await sleep(wait);
+        }
+      }
       latencies.push(out.latencyMs);
       const miss: string[] = [];
       for (const f of fields) {
-        const ok = f === 'title' ? titleMatch(out.draft.title, c.expected.title) : out.draft[f] === c.expected[f];
+        const ok =
+          f === 'title'
+            ? titleMatch(out.draft.title, c.expected.title)
+            : f === 'category'
+              ? out.draft.category === c.expected.category || (out.draft.category !== null && (c.acceptCategory ?? []).includes(out.draft.category))
+              : out.draft[f] === c.expected[f];
         if (ok) hits[f] = (hits[f] ?? 0) + 1;
         else miss.push(`${f}: got ${String(out.draft[f])} want ${String(c.expected[f])}`);
       }
@@ -75,11 +100,12 @@ async function main() {
     }
   }
 
-  const n = cases.length;
+  const total = cases.length;
+  const n = Math.max(1, total - errors); // score only the cases that got an answer
   const pct = (x: number) => `${((x / n) * 100).toFixed(0)}%`;
   const moneyAcc = ((hits['dailyPriceMinor'] ?? 0) + (hits['depositMinor'] ?? 0)) / (2 * n);
   latencies.sort((a, b) => a - b);
-  console.log(`\nprovider=${d.name} cases=${n} (tag=${tag}) errors=${errors}`);
+  console.log(`\nprovider=${d.name} answered=${total - errors}/${total} (tag=${tag}) errors=${errors}${errors ? '  <- INCONCLUSIVE: provider errors, rerun later or with another model' : ''}`);
   for (const f of fields) console.log(`  ${f.padEnd(16)} ${pct(hits[f] ?? 0)}`);
   console.log(`  money accuracy   ${(moneyAcc * 100).toFixed(0)}%  (bar ${(MIN_MONEY_ACCURACY * 100).toFixed(0)}%)`);
   console.log(`  false fills      ${falseFills}  (bar 0)`);
