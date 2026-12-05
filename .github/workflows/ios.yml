@@ -8,11 +8,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and test Swift packages
+        shell: bash
         run: |
           for p in ios/Packages/*/; do
             echo "== $p"
-            if [ -d "$p/Tests" ]; then swift test --package-path "$p" || exit 1
-            else swift build --package-path "$p" || exit 1; fi
+            if [ -d "$p/Tests" ]; then cmd="swift test"; else cmd="swift build"; fi
+            if ! $cmd --package-path "$p" 2>&1 | tee /tmp/out.log; then
+              # surface the compiler errors as an annotation so they are readable without the raw log
+              echo "::error title=$p failed::$(grep -E 'error:|Fatal error|failed' /tmp/out.log | head -15 | sed ':a;N;$!ba;s/\n/%0A/g')"
+              exit 1
+            fi
           done
   app:
     runs-on: macos-15

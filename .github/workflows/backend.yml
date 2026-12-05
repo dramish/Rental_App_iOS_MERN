@@ -13,5 +13,6 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # github-actions reporter puts each failing test's message in the run's annotations, so failures are readable without the raw log
+      - run: npm test -- --reporters=default --reporters=github-actions
       - run: npm run build
