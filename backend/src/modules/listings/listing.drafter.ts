@@ -159,11 +159,11 @@ export interface DrafterConfig {
 export function createListingDrafter(cfg: DrafterConfig): ListingDrafter {
   if (cfg.provider === 'anthropic') {
     if (!cfg.anthropicApiKey) throw new Error('ANTHROPIC_API_KEY is required when LISTING_AI_PROVIDER=anthropic');
-    return new AnthropicListingDrafter({ apiKey: cfg.anthropicApiKey, model: cfg.model ?? 'claude-haiku-5-5' });
+    return new AnthropicListingDrafter({ apiKey: cfg.anthropicApiKey, model: cfg.model || 'claude-haiku-5-5' });
   }
   if (cfg.provider === 'gemini') {
     if (!cfg.geminiApiKey) throw new Error('GEMINI_API_KEY is required when LISTING_AI_PROVIDER=gemini');
-    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model ?? 'gemini-2.5-flash' });
+    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-2.5-flash' });
   }
   return new FakeListingDrafter();
 }
