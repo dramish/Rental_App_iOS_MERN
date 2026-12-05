@@ -64,11 +64,12 @@ describe('availability under concurrency', () => {
     aRows.forEach((r) => expect(r.reserved).toBe(0)); // A's increments were rolled back with B's failure
   });
 
-  it('buffer days block adjacent rentals', async () => {
+  it('buffer days block adjacent rentals (the buffer applies on both sides of a rental)', async () => {
     const { sku } = await makeShopWithSku({ totalQty: 1, bufferDays: 1 });
     await reserve(req(String(sku._id), 1, day(5), day(6))); // blocks day 4..7
-    await expect(reserve(req(String(sku._id), 1, day(7), day(8)))).rejects.toMatchObject({ code: 'sold_out' });
-    await expect(reserve(req(String(sku._id), 1, day(8), day(9)))).resolves.toHaveLength(1);
+    await expect(reserve(req(String(sku._id), 1, day(7), day(8)))).rejects.toMatchObject({ code: 'sold_out' }); // would block 6..9
+    await expect(reserve(req(String(sku._id), 1, day(8), day(9)))).rejects.toMatchObject({ code: 'sold_out' }); // would block 7..10: day 7 is buffered by both
+    await expect(reserve(req(String(sku._id), 1, day(9), day(10)))).resolves.toHaveLength(1); // blocks 8..11, clear of 4..7
   });
 
   it('reserve() is replay-safe for the same order', async () => {

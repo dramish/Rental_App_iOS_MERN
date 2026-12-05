@@ -20,7 +20,7 @@ const reservationSchema = new Schema(
     qty: { type: Number, required: true, min: 1 },
     startDate: { type: Date, required: true }, // rental window
     endDate: { type: Date, required: true },
-    blockedStart: { type: Date, required: true }, // rental window widened by the SKU's buffer days
+    blockedStart: { type: Date, required: true }, // rental window widened by the SKU's buffer days on BOTH sides, so two rentals need 2 x bufferDays clear days between them
     blockedEnd: { type: Date, required: true },
     status: { type: String, enum: ['HELD', 'CONFIRMED', 'RELEASED'], required: true },
     holdExpiresAt: { type: Date, default: null },
