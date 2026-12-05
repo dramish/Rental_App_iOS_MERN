@@ -50,3 +50,20 @@ Offline: `npm run eval:listing` runs the golden set through the production code 
 - Harder: photos go to the model provider (EXIF stripped by re-encoding, nothing retained by us); the rate limit is per instance like the auth limiter (same known limit, a Redis store is the fix).
 - `condition` is not a Sku field, so the model mentions visible condition in the description instead of a new column.
 - Not built (TBI): storing photos on the listing (needs image upload), photo cases in the eval (needs labelled images), a server-side speech option, a shop-filtered "My listings" endpoint.
+
+## Eval results (2026-12-05, transcript cases)
+Golden set: 14 cases (8 basic, 6 hard/trap). Same production code path (provider, schema validation, sanitizer).
+
+| Provider / model | Answered | Title | Category | Price | Deposit | Qty | False fills | Latency p50 / max |
+|---|---|---|---|---|---|---|---|---|
+| fake (regex stub) | 14/14 | 86% | 86% | 86% | 86% | 86% | 0 | 0 ms |
+| gemini-3.5-flash-lite | 14/14 | 100% | 100% | 100% | 100% | 100% | 0 | 3.4 s / 4.3 s |
+| gemini-flash-latest (a full Flash model) | 6/14 before the free-tier quota ran out | not comparable | | | | | 0 | 4.9 s / 7.6 s |
+
+Decision: default to `gemini-3.5-flash-lite` (accurate on this set, faster, and its free-tier allowance is large enough to run the eval). Override with `LISTING_AI_MODEL`.
+
+Caveats, so the numbers are not over-read:
+- 14 cases written by the author is a smoke test, not a benchmark. 100% here does not mean 100% in production.
+- Two golden checks were adjusted after the first real run (a plural-insensitive title match; `acceptCategory` for the ambiguous "party speaker"). Both were measurement problems, not model errors, but they were changed after seeing results.
+- Transcript only. Photo inputs are not evaluated yet (needs labelled images).
+- The first run hit 429/503 from the provider; the runner now paces and retries, and marks a run inconclusive if any case errors.

@@ -173,7 +173,7 @@ export function createListingDrafter(cfg: DrafterConfig): ListingDrafter {
   }
   if (cfg.provider === 'gemini') {
     if (!cfg.geminiApiKey) throw new Error('GEMINI_API_KEY is required when LISTING_AI_PROVIDER=gemini');
-    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-flash-latest' });
+    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-3.5-flash-lite' });
   }
   return new FakeListingDrafter();
 }
