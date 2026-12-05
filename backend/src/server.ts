@@ -44,7 +44,11 @@ function buildListingDrafter(): ListingDrafter {
     provider: env.LISTING_AI_PROVIDER,
     anthropicApiKey: env.ANTHROPIC_API_KEY,
     geminiApiKey: env.GEMINI_API_KEY,
+    groqApiKey: env.GROQ_API_KEY,
+    baseUrl: env.LISTING_AI_BASE_URL,
+    apiKey: env.LISTING_AI_API_KEY,
     model: env.LISTING_AI_MODEL,
+    visionModel: env.LISTING_AI_VISION_MODEL,
   });
 }
 

@@ -21,9 +21,13 @@ const schema = z.object({
   APNS_BUNDLE_ID: z.string().optional(),
   APNS_PRODUCTION: z.coerce.boolean().default(false),
   // AI Quick List (photo + voice -> listing draft). "fake" is a regex stub: no network, no key.
-  LISTING_AI_PROVIDER: z.enum(['fake', 'anthropic', 'gemini']).default('fake'),
+  LISTING_AI_PROVIDER: z.enum(['fake', 'anthropic', 'gemini', 'groq', 'openai-compatible']).default('fake'),
   ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  GROQ_API_KEY: z.string().optional(),
+  LISTING_AI_BASE_URL: z.string().optional(), // openai-compatible only
+  LISTING_AI_API_KEY: z.string().optional(), // openai-compatible only
+  LISTING_AI_VISION_MODEL: z.string().optional(), // model used when photos are attached
   LISTING_AI_MODEL: z.string().optional(), // provider default when unset
   LISTING_AI_TIMEOUT_MS: z.coerce.number().default(20_000),
   LISTING_DRAFTS_PER_MINUTE: z.coerce.number().default(10),
