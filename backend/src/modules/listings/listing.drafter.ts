@@ -133,11 +133,21 @@ export class GeminiListingDrafter implements ListingDrafter {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT.replace('Call', 'Return') }] },
         contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 1000 },
+        generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 8192 },
       }),
       ...(input.signal ? { signal: input.signal } : {}),
     });
-    if (!res.ok) throw new AppError(502, 'draft_unavailable', `AI provider returned ${res.status}`);
+    if (!res.ok) {
+      // Google's error body says what is wrong ("model not found", "API key not valid") and does not echo the key.
+      // It goes in the server log only (runDraft logs e.message); the client gets a generic message.
+      let detail = '';
+      try {
+        detail = ((JSON.parse(await res.text()) as { error?: { message?: string } }).error?.message ?? '').slice(0, 200);
+      } catch {
+        /* no readable body */
+      }
+      throw new AppError(502, 'draft_unavailable', `AI provider returned ${res.status}${detail ? `: ${detail}` : ''}`);
+    }
     const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
     try {
@@ -163,7 +173,7 @@ export function createListingDrafter(cfg: DrafterConfig): ListingDrafter {
   }
   if (cfg.provider === 'gemini') {
     if (!cfg.geminiApiKey) throw new Error('GEMINI_API_KEY is required when LISTING_AI_PROVIDER=gemini');
-    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-2.5-flash' });
+    return new GeminiListingDrafter({ apiKey: cfg.geminiApiKey, model: cfg.model || 'gemini-flash-latest' });
   }
   return new FakeListingDrafter();
 }
