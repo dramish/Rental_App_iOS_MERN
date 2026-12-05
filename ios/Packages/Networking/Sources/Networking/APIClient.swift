@@ -40,6 +40,10 @@ public actor APIClient {
         if let current = await tokenStore.load(), current.accessToken != staleAccessToken {
             return current
         }
+        // The await above is a suspension point and an actor is reentrant: other requests may have run and started
+        // the refresh meanwhile. Check again, with no await between this check and the assignment below, or ten
+        // concurrent 401s start ten refreshes (and the backend revokes the token family on reuse).
+        if let task = refreshTask { return try await task.value }
         let task = Task { try await self.doRefresh() }
         refreshTask = task
         return try await task.value
