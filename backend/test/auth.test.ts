@@ -1,3 +1,4 @@
+import os from 'os';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -12,7 +13,8 @@ const app = createApp();
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  await mongoose.connect(replSet.getUri());
+  // Workaround for NODE-7832 (mongodb driver >= 7.6 under Jest); see test/helpers.ts.
+  await mongoose.connect(replSet.getUri(), { runtimeAdapters: { os } });
 }, 120_000);
 
 afterAll(async () => {

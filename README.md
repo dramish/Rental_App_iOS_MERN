@@ -63,7 +63,7 @@ Keys live in `backend/.env` (gitignored). Never commit them.
 ## Status and honest gaps
 - Mongo-backed tests, the Stripe provider, APNs delivery and the Xcode app targets must be verified in your environment (CI runs the backend and package tests).
 - Not built: image upload (proof-of-delivery currently sends a placeholder URL in debug builds only; Quick List photos are used for the draft and not stored), Stripe PaymentSheet in the app (the server side is done), a full shop dashboard (the `LendShop` app is the create-listing flow only), ratings, multi-city.
-- Quick List: the iOS code, the DB-backed backend tests and the live Gemini/Anthropic calls have not been run in the environment that wrote them (no Xcode, MongoDB or provider access there). The pure backend tests, typecheck, build and the eval harness (stub provider) pass. Run `npm run eval:listing -- --tag=all` with a real key to get real quality numbers. Photo evals need labelled images (TBI).
+- Quick List: verified by CI (Swift packages, simulator builds of all three apps, backend tests with a real in-memory MongoDB). Not run anywhere yet: live Gemini/Anthropic calls. Run `npm run eval:listing -- --tag=all` with a real key for real quality numbers. Photo evals need labelled images (TBI).
 - See `docs/architecture.md` for known limits (per-instance rate limiting, UTC-day granularity, authorization expiry on long rentals, no transactional outbox).
 
 ## Docs
