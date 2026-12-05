@@ -210,12 +210,16 @@ describe('GeminiListingDrafter', () => {
     await expect(runDraft(draftRequestSchema.parse({ transcript: 'x' }), { categories: [], timeoutMs: 200, drafter: { name: 'g', draft: async () => raw1 } })).rejects.toMatchObject({ code: 'draft_invalid_output' });
     const down = new GeminiListingDrafter({ apiKey: 'k', model: 'm', fetchImpl: fakeFetch({}, false).fetchImpl });
     await expect(down.draft({ images: [], transcript: 'x', categories: [] })).rejects.toBeInstanceOf(AppError);
+    // the provider's own message reaches the log, via the thrown error
+    const notFound = (async () => ({ ok: false, status: 404, text: async () => JSON.stringify({ error: { message: 'models/x is not found' } }) }) as unknown as Response) as unknown as typeof fetch;
+    const nf = new GeminiListingDrafter({ apiKey: 'k', model: 'x', fetchImpl: notFound });
+    await expect(nf.draft({ images: [], transcript: 'x', categories: [] })).rejects.toThrow(/404: models\/x is not found/);
   });
 
   it('createListingDrafter picks the provider and refuses a missing key', () => {
     expect(createListingDrafter({ provider: 'fake' }).name).toBe('fake');
-    expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k' }).name).toBe('gemini:gemini-2.5-flash');
-    expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k', model: '' }).name).toBe('gemini:gemini-2.5-flash'); // compose passes '' when unset
+    expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k' }).name).toBe('gemini:gemini-flash-latest');
+    expect(createListingDrafter({ provider: 'gemini', geminiApiKey: 'k', model: '' }).name).toBe('gemini:gemini-flash-latest'); // compose passes '' when unset
     expect(() => createListingDrafter({ provider: 'gemini' })).toThrow(/GEMINI_API_KEY/);
     expect(() => createListingDrafter({ provider: 'anthropic' })).toThrow(/ANTHROPIC_API_KEY/);
   });

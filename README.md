@@ -77,7 +77,7 @@ Shop app: **New listing > Quick List with AI**. Add up to 5 photos and/or speak 
 #   - `docker compose up` reads the shell or a .env file next to docker-compose.yml (repo root)
 LISTING_AI_PROVIDER=gemini      # fake | gemini | anthropic
 GEMINI_API_KEY=...              # or ANTHROPIC_API_KEY with provider=anthropic
-LISTING_AI_MODEL=               # optional, defaults to gemini-2.5-flash / claude-haiku-5-5
+LISTING_AI_MODEL=               # optional, defaults to gemini-flash-latest / claude-haiku-5-5
 
 cd backend && npm run eval:listing -- --tag=all   # golden-set accuracy, false-fill rate, latency
 ```
