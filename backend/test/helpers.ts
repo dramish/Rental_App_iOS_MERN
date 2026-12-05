@@ -1,3 +1,4 @@
+import os from 'os';
 import mongoose, { Types } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { addDays, formatDay, todayUTC } from '../src/utils/dates';
@@ -23,7 +24,9 @@ let replSet: MongoMemoryReplSet | undefined;
 
 export async function startDb(): Promise<void> {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  await mongoose.connect(replSet.getUri());
+  // Workaround for NODE-7832: mongodb driver >= 7.6 fails its handshake under Jest ("Missing required sub-document 'driver'
+  // in the client metadata document") unless the os adapter is passed explicitly. Test-only; remove once the driver is fixed.
+  await mongoose.connect(replSet.getUri(), { runtimeAdapters: { os } });
   // Build indexes, and create collections up front so transactions never race collection creation.
   for (const m of Object.values(mongoose.models)) {
     await m.createCollection().catch(() => undefined);

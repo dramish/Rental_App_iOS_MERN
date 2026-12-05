@@ -83,6 +83,32 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lend.driver
 
+  LendShop:
+    type: application
+    platform: iOS
+    sources: [Apps/LendShop]
+    dependencies:
+      - package: Features
+        product: AuthFeature
+      - package: Features
+        product: ShopFeatures
+      - package: AppCore
+      - package: Networking
+    info:
+      path: Apps/LendShop/Info.plist
+      properties:
+        CFBundleDisplayName: Lend Shop
+        LendAPIURL: "http://localhost:3000"
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSMicrophoneUsageDescription: "Lend Shop listens while you describe an item, so it can fill in the listing for you."
+        NSSpeechRecognitionUsageDescription: "Lend Shop turns what you say into text to fill in the listing. On supported iPhones this happens on the device."
+        NSCameraUsageDescription: "Lend Shop uses the camera to photograph items you want to list."
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lend.shop
+
   LendLiveActivity:
     type: app-extension
     platform: iOS

@@ -1,4 +1,5 @@
 import type { PaymentProvider } from '../modules/payments/provider';
+import type { ListingDrafter } from '../modules/listings/listing.drafter';
 
 export interface RealtimePublisher {
   publish(room: string, event: string, data: unknown): void;
@@ -51,4 +52,5 @@ export interface Services {
   payments: PaymentProvider;
   notifier: Notifier;
   locationCache: LocationCache;
+  listingDrafter: ListingDrafter;
 }

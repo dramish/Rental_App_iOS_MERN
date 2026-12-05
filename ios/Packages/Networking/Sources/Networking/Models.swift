@@ -26,6 +26,8 @@ public struct Endpoint: Sendable {
     public var body: Data?
     public var requiresAuth: Bool
     public var idempotencyKey: String?
+    /// Per-request timeout in seconds. nil keeps URLSession's default (60s).
+    public var timeout: TimeInterval?
 
     public init(
         path: String,
@@ -33,7 +35,8 @@ public struct Endpoint: Sendable {
         query: [URLQueryItem] = [],
         body: Data? = nil,
         requiresAuth: Bool = true,
-        idempotencyKey: String? = nil
+        idempotencyKey: String? = nil,
+        timeout: TimeInterval? = nil
     ) {
         self.path = path
         self.method = method
@@ -41,6 +44,7 @@ public struct Endpoint: Sendable {
         self.body = body
         self.requiresAuth = requiresAuth
         self.idempotencyKey = idempotencyKey
+        self.timeout = timeout
     }
 }
 

@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "AuthFeature", targets: ["AuthFeature"]),
         .library(name: "CustomerFeatures", targets: ["CustomerFeatures"]),
         .library(name: "DriverFeatures", targets: ["DriverFeatures"]),
+        .library(name: "ShopFeatures", targets: ["ShopFeatures"]),
     ],
     dependencies: [
         .package(path: "../AppCore"),
@@ -30,5 +31,7 @@ let package = Package(
         .target(name: "AuthFeature", dependencies: deps),
         .target(name: "CustomerFeatures", dependencies: deps + [.product(name: "LiveActivityShared", package: "LiveActivityShared")]),
         .target(name: "DriverFeatures", dependencies: deps + [.product(name: "LocationKit", package: "LocationKit")]),
+        .target(name: "ShopFeatures", dependencies: deps),
+        .testTarget(name: "ShopFeaturesTests", dependencies: ["ShopFeatures"] + deps),
     ]
 )

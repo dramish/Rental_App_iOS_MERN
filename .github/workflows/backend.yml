@@ -13,5 +13,9 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # github-actions reporter puts each failing test's message in the run's annotations, so failures are readable without the raw log
+      - run: npm test -- --reporters=default --reporters=github-actions
+        env:
+          # The newest mongod (8.2.x) rejects Mongoose's handshake ('Missing required sub-document driver'); pin a release the driver works with.
+          MONGOMS_VERSION: "8.0.4"
       - run: npm run build

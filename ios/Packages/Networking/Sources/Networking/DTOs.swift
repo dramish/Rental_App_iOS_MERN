@@ -149,6 +149,11 @@ public struct DriverLocation: Codable, Sendable, Equatable {
     public let recordedAt: String
     public let seq: Int
     public let etaMinutes: Int?
+
+    /// Swift's synthesized memberwise init is internal, so other modules (CustomerFeatures) could not build one.
+    public init(lat: Double, lng: Double, recordedAt: String, seq: Int, etaMinutes: Int?) {
+        self.lat = lat; self.lng = lng; self.recordedAt = recordedAt; self.seq = seq; self.etaMinutes = etaMinutes
+    }
 }
 
 public struct Tracking: Codable, Sendable {
