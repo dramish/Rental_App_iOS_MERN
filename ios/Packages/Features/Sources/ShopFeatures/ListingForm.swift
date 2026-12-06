@@ -71,7 +71,8 @@ struct ListingForm: Equatable {
             needsCheck.remove(field)
             if field.isMoney || response.lowConfidence.contains(field) { needsCheck.insert(field) }
         }
-        aiMissing = response.missing.filter { isEmpty($0) }
+        // The description is optional, so an empty one is not something to shout about.
+        aiMissing = response.missing.filter { $0 != .description && isEmpty($0) }
     }
 
     // MARK: Editing and confirming

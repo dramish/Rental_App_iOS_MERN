@@ -59,6 +59,7 @@ final class ListingFormTests: XCTestCase {
         var form = ListingForm()
         form.apply(response(draft: ListingDraft(title: "Drill", category: "tools"), missing: ["dailyPriceMinor", "depositMinor", "totalQty", "description"]))
         XCTAssertTrue(form.aiMissing.contains(.dailyPriceMinor))
+        XCTAssertFalse(form.aiMissing.contains(.description)) // optional field: never flagged
         form.setUserText(.dailyPriceMinor, "250")
         XCTAssertFalse(form.aiMissing.contains(.dailyPriceMinor))
         XCTAssertTrue(form.aiMissing.contains(.depositMinor))
