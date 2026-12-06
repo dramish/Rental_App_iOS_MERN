@@ -58,9 +58,10 @@ Golden set: 14 cases (8 basic, 6 hard/trap). Same production code path (provider
 |---|---|---|---|---|---|---|---|---|
 | fake (regex stub) | 14/14 | 86% | 86% | 86% | 86% | 86% | 0 | 0 ms |
 | gemini-3.5-flash-lite | 14/14 | 100% | 100% | 100% | 100% | 100% | 0 | 3.4 s / 4.3 s |
+| groq: qwen/qwen3.8-27b | 14/14 | 100% | 100% | 100% | 100% | 100% | 0 | 0.55 s / 1.06 s |
 | gemini-flash-latest (a full Flash model) | 6/14 before the free-tier quota ran out | not comparable | | | | | 0 | 4.9 s / 7.6 s |
 
-Decision: default to `gemini-3.5-flash-lite` (accurate on this set, faster, and its free-tier allowance is large enough to run the eval). Override with `LISTING_AI_MODEL`.
+Decision: both `gemini-3.5-flash-lite` and Groq `qwen/qwen3.8-27b` score 14/14 with 0 false fills, so accuracy no longer separates them; latency does (3.4 s vs 0.55 s median). Groq is the better choice for the interactive Fill-with-AI button; Gemini stays as the second provider. Provider is config (`LISTING_AI_PROVIDER`), not code. The set is saturated: the next step is harder cases (and photo cases), not more of the same.
 
 Caveats, so the numbers are not over-read:
 - 14 cases written by the author is a smoke test, not a benchmark. 100% here does not mean 100% in production.
