@@ -29,7 +29,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "AuthFeature", dependencies: deps),
-        .target(name: "CustomerFeatures", dependencies: deps + [.product(name: "LiveActivityShared", package: "LiveActivityShared")]),
+        .target(name: "CustomerFeatures", dependencies: deps + [.product(name: "LiveActivityShared", package: "LiveActivityShared"), "AuthFeature"]),
         .target(name: "DriverFeatures", dependencies: deps + [.product(name: "LocationKit", package: "LocationKit")]),
         .target(name: "ShopFeatures", dependencies: deps),
         .testTarget(name: "ShopFeaturesTests", dependencies: ["ShopFeatures"] + deps),

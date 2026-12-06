@@ -17,13 +17,21 @@ public struct StatusBadge: View {
 
 public struct PrimaryButtonStyle: ButtonStyle {
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.m)
-            .background(Color.accentColor.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 12))
-            .foregroundStyle(.white)
+    public func makeBody(configuration: Configuration) -> some View { Body(configuration: configuration) }
+
+    // A ButtonStyle cannot read the environment itself, so the body lives in a View.
+    private struct Body: View {
+        @Environment(\.isEnabled) private var isEnabled
+        let configuration: Configuration
+        var body: some View {
+            configuration.label
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.m)
+                .background(Color.accentColor.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(.white)
+                .opacity(isEnabled ? 1 : 0.4)
+        }
     }
 }
 
