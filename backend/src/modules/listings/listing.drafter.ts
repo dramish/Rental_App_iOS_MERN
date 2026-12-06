@@ -258,8 +258,9 @@ export function createListingDrafter(cfg: DrafterConfig): ListingDrafter {
       name: 'groq',
       baseUrl: 'https://api.groq.com/openai/v1',
       apiKey: cfg.groqApiKey,
-      model: cfg.model || 'llama-3.3-70b-versatile', // Llama for typed/spoken notes
-      visionModel: cfg.visionModel || 'qwen/qwen3.8-27b', // used only when photos are attached
+      // One multimodal model for notes and photos (Groq retired Llama 3.3 70B and Llama 4 Scout in 2026; this is its listed successor).
+      model: cfg.model || 'qwen/qwen3.8-27b',
+      ...(cfg.visionModel ? { visionModel: cfg.visionModel } : {}),
     });
   }
   if (cfg.provider === 'openai-compatible') {

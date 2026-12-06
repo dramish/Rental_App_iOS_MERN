@@ -276,7 +276,7 @@ describe('OpenAICompatListingDrafter (Groq and friends)', () => {
   });
 
   it('factory: groq preset and generic provider, both refuse missing settings', () => {
-    expect(createListingDrafter({ provider: 'groq', groqApiKey: 'k' }).name).toBe('groq:llama-3.3-70b-versatile+qwen/qwen3.8-27b');
+    expect(createListingDrafter({ provider: 'groq', groqApiKey: 'k' }).name).toBe('groq:qwen/qwen3.8-27b');
     expect(createListingDrafter({ provider: 'groq', groqApiKey: 'k', model: 'm', visionModel: 'v' }).name).toBe('groq:m+v');
     expect(() => createListingDrafter({ provider: 'groq' })).toThrow(/GROQ_API_KEY/);
     expect(createListingDrafter({ provider: 'openai-compatible', baseUrl: 'http://localhost:11434/v1', apiKey: 'ollama', model: 'llama3.2-vision' }).name).toBe('openai-compatible:llama3.2-vision');
