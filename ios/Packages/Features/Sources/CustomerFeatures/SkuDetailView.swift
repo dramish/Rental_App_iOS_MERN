@@ -13,6 +13,7 @@ struct SkuDetailView: View {
     @State private var days: [DayAvailability] = []
     @State private var loading = false
     @State private var showCheckout = false
+    @State private var showSignIn = false
 
     private var rentalDays: Int {
         max(1, (Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: start), to: Calendar.current.startOfDay(for: end)).day ?? 0) + 1)
@@ -39,7 +40,10 @@ struct SkuDetailView: View {
                 LabeledContent("Deposit hold", value: Money.format(minor: sku.depositMinor * qty, currency: sku.currency))
             }
             Section {
-                Button("Continue to checkout") { showCheckout = true }
+                Button("Continue to checkout") {
+                    // Browsing is open to everyone; an account is only needed to rent.
+                    if session.user == nil { showSignIn = true } else { showCheckout = true }
+                }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(maxAvailable < 1 || loading)
                     .listRowInsets(EdgeInsets())
@@ -48,6 +52,10 @@ struct SkuDetailView: View {
         .navigationTitle("Details")
         .inlineTitle()
         .task(id: "\(DayString.from(start))-\(DayString.from(end))") { await loadAvailability() }
+        .signInSheet(isPresented: $showSignIn, session: session, reason: "Sign in to rent this item. Your dates are saved.") {
+            // Let the sign-in sheet finish closing before presenting checkout.
+            Task { try? await Task.sleep(for: .milliseconds(450)); showCheckout = true }
+        }
         .sheet(isPresented: $showCheckout) {
             CheckoutView(session: session, sku: sku, qty: qty, start: DayString.from(start), end: DayString.from(end))
         }

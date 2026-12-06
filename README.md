@@ -36,6 +36,7 @@ More detail in `docs/architecture.md`.
 - **Money.** One card authorization for rent + deposit. At settlement we capture rent + late fee + damage (capped at the authorization); the rest of the hold is released.
 - **Drivers.** Nearest-driver offers with a 30s expiry and re-offer, atomic accept, live location streaming that is battery-aware and replays after being offline.
 - **AI Quick List (shops).** Photo + voice note to a pre-filled listing form. The model drafts, the server sanitizes (it never trusts a price the speaker did not say), and the shop confirms before anything goes live. See ADR 0007.
+- **Guest browsing.** The customer app opens straight to the catalog; sign-in is requested only when someone rents or opens Orders/Account, then the rental continues where they left off.
 - **Live.** Order status and driver position over WebSocket, an ETA, a Live Activity on the lock screen and Dynamic Island, push notifications with deep links.
 
 ## Hard problems solved (each has a test; see Status for what has been run)

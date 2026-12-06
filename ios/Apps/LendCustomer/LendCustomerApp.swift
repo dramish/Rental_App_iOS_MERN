@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import UserNotifications
 import AppCore
-import AuthFeature
 import CustomerFeatures
 import Networking
 import Persistence
@@ -58,10 +57,9 @@ struct LendCustomerApp: App {
             Group {
                 if session.isRestoring {
                     ProgressView()
-                } else if session.user != nil {
-                    CustomerRootView(session: session, cache: cache, deepLinkOrderId: $deepLinkOrderId)
                 } else {
-                    AuthView(session: session, role: .customer)
+                    // Guests can browse. Sign-in is requested when they rent or open Orders/Account.
+                    CustomerRootView(session: session, cache: cache, deepLinkOrderId: $deepLinkOrderId)
                 }
             }
             .task {

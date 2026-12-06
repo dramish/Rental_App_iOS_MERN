@@ -274,7 +274,15 @@ public struct CustomerRootView: View {
         TabView(selection: $tab) {
             NavigationStack { BrowseView(session: session, cache: cache) }
                 .tabItem { Label("Rent", systemImage: "shippingbox") }.tag(0)
-            NavigationStack(path: $ordersPath) { OrdersView(session: session) }
+            NavigationStack(path: $ordersPath) {
+                if session.user != nil {
+                    OrdersView(session: session)
+                } else {
+                    GuestPrompt(session: session, systemImage: "list.bullet.rectangle", title: "Track your rentals",
+                                message: "Sign in to see your orders and follow your delivery live.")
+                        .navigationTitle("Orders")
+                }
+            }
                 .tabItem { Label("Orders", systemImage: "list.bullet.rectangle") }.tag(1)
             NavigationStack { AccountView(session: session) }
                 .tabItem { Label("Account", systemImage: "person.crop.circle") }.tag(2)
@@ -293,12 +301,17 @@ public struct CustomerRootView: View {
 struct AccountView: View {
     let session: Session
     var body: some View {
-        List {
+        Group {
             if let user = session.user {
-                LabeledContent("Name", value: user.name)
-                if let email = user.email { LabeledContent("Email", value: email) }
+                List {
+                    LabeledContent("Name", value: user.name)
+                    if let email = user.email { LabeledContent("Email", value: email) }
+                    Button("Sign out", role: .destructive) { Task { await session.signOut() } }
+                }
+            } else {
+                GuestPrompt(session: session, systemImage: "person.crop.circle", title: "You're browsing as a guest",
+                            message: "Sign in to rent items, track orders and manage your account.")
             }
-            Button("Sign out", role: .destructive) { Task { await session.signOut() } }
         }
         .navigationTitle("Account")
     }
