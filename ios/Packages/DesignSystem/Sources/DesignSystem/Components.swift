@@ -17,10 +17,10 @@ public struct StatusBadge: View {
 
 public struct PrimaryButtonStyle: ButtonStyle {
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View { Body(configuration: configuration) }
+    public func makeBody(configuration: Configuration) -> some View { StyledLabel(configuration: configuration) }
 
     // A ButtonStyle cannot read the environment itself, so the body lives in a View.
-    private struct Body: View {
+    private struct StyledLabel: View {
         @Environment(\.isEnabled) private var isEnabled
         let configuration: Configuration
         var body: some View {
